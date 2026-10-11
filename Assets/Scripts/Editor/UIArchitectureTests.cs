@@ -12,6 +12,8 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.UIElements;
+using Image = UnityEngine.UI.Image;
+using Button = UnityEngine.UI.Button;
 using UnityEditor;
 using TMPro;
 using CatKeeper;

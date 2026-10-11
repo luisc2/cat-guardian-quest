@@ -346,14 +346,14 @@ namespace CatKeeper
             {
                 int cycle = Mathf.Max(1, CurrentWave / 5);
                 SpawnBossColossus(cycle);
-                yield return new WaitForSeconds(1.8f);
+                yield return YieldCache.WaitForSeconds(1.8f);
             }
 
             int squadSize = CurrentWave >= 3 ? 3 : 2;
             float intervalMultiplier = (CurrentWaveEvent == WaveEventType.StealthSwarm) ? 0.65f : 1f;
             float cadenceTime = Mathf.Max(0.12f, spawnInterval * 0.45f * intervalMultiplier);
-            var squadCadence = new WaitForSeconds(cadenceTime);
-            var interSquadPause = new WaitForSeconds(Mathf.Max(0.5f, spawnInterval * 2.2f * intervalMultiplier));
+            var squadCadence = YieldCache.WaitForSeconds(cadenceTime);
+            var interSquadPause = YieldCache.WaitForSeconds(Mathf.Max(0.5f, spawnInterval * 2.2f * intervalMultiplier));
 
             int currentInSquad = 0;
 
@@ -659,7 +659,7 @@ namespace CatKeeper
 
                 OnCountdownTick?.Invoke(t);
                 GameEvents.RaiseCountdownTicked(t);
-                yield return new WaitForSeconds(1f);
+                yield return YieldCache.OneSecond;
             }
 
             IsScavengePhaseActive = false;

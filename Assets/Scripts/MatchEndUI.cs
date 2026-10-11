@@ -142,7 +142,7 @@ namespace CatKeeper
         private IEnumerator ShowGameOverReportRoutine()
         {
             // 1. Delay dramático de 1.0s em tempo real para registro visual da queda
-            yield return new WaitForSecondsRealtime(1.0f);
+            yield return YieldCache.OneSecondRealtime;
 
             // 2. Congela o loop de gameplay
             Time.timeScale = 0f;
@@ -224,10 +224,11 @@ namespace CatKeeper
             SetVisibility(true);
 
             // 3. Conversão Animada de Recursos em Tempo Real (Zero-GC)
-            yield return new WaitForSecondsRealtime(0.4f);
+            yield return YieldCache.WaitForSecondsRealtime(0.4f);
 
             const int animationSteps = 24;
             const float stepInterval = 0.04f;
+            var stepYield = YieldCache.WaitForSecondsRealtime(stepInterval);
 
             for (int step = 1; step <= animationSteps; step++)
             {
@@ -256,7 +257,7 @@ namespace CatKeeper
                     totalResonanceVaultText.text = sb.ToString();
                 }
 
-                yield return new WaitForSecondsRealtime(stepInterval);
+                yield return stepYield;
             }
 
             // Persiste ganho no cofre
