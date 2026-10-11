@@ -127,20 +127,22 @@ const Index = () => {
           <p className="text-sm text-muted-foreground">Identidade</p>
           <p className="font-display text-xl text-primary">{guardian}</p>
           <p className="mt-4 text-sm text-muted-foreground">Dados de Ressonância</p>
-          <p className="font-display text-xl">0 ◈</p>
+          <p className="font-display text-xl">{resonance.toLocaleString("pt-BR")} ◈</p>
           <Button variant="secondary" className="mt-5 w-full" disabled>
             Vincular conta (+150 ◈) — em breve
           </Button>
         </div>
 
         <div className="rounded border border-border bg-card p-5 md:col-span-2">
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-bold"><Trophy className="h-4 w-4 text-accent" /> RANKING GLOBAL</h2>
-          <p className="mb-4 text-xs text-muted-foreground">Exemplo — o ranking real entra quando o backend for ativado.</p>
+          <h2 className="mb-4 flex items-center gap-2 text-sm font-bold"><Trophy className="h-4 w-4 text-accent" /> RANKING GLOBAL</h2>
+          {rows.length === 0 && (
+            <p className="text-sm text-muted-foreground">Nenhuma partida registrada ainda. Seja o primeiro Guardião no ranking.</p>
+          )}
           <ol className="divide-y divide-border">
-            {DEMO_LEADERBOARD.map((r, i) => (
-              <li key={r.name} className="flex items-center gap-3 py-2.5">
+            {rows.map((r, i) => (
+              <li key={r.id} className="flex items-center gap-3 py-2.5">
                 <span className={`w-6 font-display text-sm ${i === 0 ? "text-accent" : "text-muted-foreground"}`}>{i + 1}</span>
-                <span className="flex-1 font-semibold">{r.name}</span>
+                <span className={`flex-1 font-semibold ${r.guardian_id === guardian ? "text-primary" : ""}`}>{r.guardian_id}</span>
                 <span className="hidden text-sm text-muted-foreground sm:block">{r.sector}</span>
                 <span className="w-16 text-right text-sm">Onda {r.wave}</span>
                 <span className="w-20 text-right font-display text-sm text-primary">{r.score.toLocaleString("pt-BR")}</span>
