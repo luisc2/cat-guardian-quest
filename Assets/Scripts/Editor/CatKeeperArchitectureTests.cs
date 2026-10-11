@@ -27,7 +27,7 @@ namespace CatKeeper.Tests
             Debug.Log("<color=cyan>═══════════════════════════════════════════════════════════════════</color>");
 
             int passed = 0;
-            int total = 10;
+            int total = 11;
 
             if (RunTest("1. DamageData Struct Zero-GC Integrity", Test_DamageData_StructIntegrity)) passed++;
             if (RunTest("2. Multi-Map Scalability & Fallback Anchors", Test_MultiMap_AnchorsContract)) passed++;
@@ -39,6 +39,7 @@ namespace CatKeeper.Tests
             if (RunTest("8. QuantumSurge Unique Card Selection", Test_QuantumSurge_UniqueCardDraw)) passed++;
             if (RunTest("9. Procedural Audio Synthesis (6 Waveforms)", Test_ProceduralAudio_Synthesis)) passed++;
             if (RunTest("10. SectorMapAnchors Plug-and-Play Contract", Test_MultiMap_Anchors_Fallback)) passed++;
+            if (RunTest("11. YieldCache Reusability & Zero-GC Instruction Pool", Test_YieldCache_InstructionReusability)) passed++;
 
             Debug.Log("<color=cyan>═══════════════════════════════════════════════════════════════════</color>");
             if (passed == total)
@@ -375,6 +376,32 @@ namespace CatKeeper.Tests
             {
                 if (sec04Root != null) Object.DestroyImmediate(sec04Root);
             }
+        }
+
+        [Test]
+        public static void Test_YieldCache_InstructionReusability()
+        {
+            // Verify static singleton yield instructions exist
+            Assert.IsNotNull(YieldCache.WaitForFixedUpdate);
+            Assert.IsNotNull(YieldCache.WaitForEndOfFrame);
+            Assert.IsNotNull(YieldCache.OneSecond);
+            Assert.IsNotNull(YieldCache.OneSecondRealtime);
+
+            // Verify WaitForSeconds pooling produces identical references for identical durations
+            WaitForSeconds wait1 = YieldCache.WaitForSeconds(0.6f);
+            WaitForSeconds wait2 = YieldCache.WaitForSeconds(0.6f);
+            Assert.IsNotNull(wait1);
+            Assert.AreSame(wait1, wait2, "YieldCache deve retornar a mesma instância reutilizável para o mesmo tempo!");
+
+            // Verify WaitForSecondsRealtime pooling
+            WaitForSecondsRealtime waitReal1 = YieldCache.WaitForSecondsRealtime(0.25f);
+            WaitForSecondsRealtime waitReal2 = YieldCache.WaitForSecondsRealtime(0.25f);
+            Assert.IsNotNull(waitReal1);
+            Assert.AreSame(waitReal1, waitReal2, "YieldCache deve retornar a mesma instância de realtime para o mesmo tempo!");
+
+            // Negative/zero guard
+            Assert.IsNull(YieldCache.WaitForSeconds(0f));
+            Assert.IsNull(YieldCache.WaitForSecondsRealtime(-1f));
         }
     }
 }
