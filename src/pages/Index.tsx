@@ -1,16 +1,141 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Maximize2, RotateCw, Shield, Trophy, Gamepad2, Cpu } from "lucide-react";
 
-// IMPORTANT: Fully REPLACE this with your own code
-const PlaceholderIndex = () => {
-  // PLACEHOLDER: Replace this entire return statement with the user's app.
-  // The inline background color is intentionally not part of the design system.
+const GAME_URL = "/game/index.html";
+
+// Dados de exemplo — serão substituídos pelo ranking real quando o backend estiver ativo.
+const DEMO_LEADERBOARD = [
+  { name: "Guardian-7A21", wave: 42, score: 184320, sector: "Orbital Graveyard" },
+  { name: "Guardian-03FF", wave: 37, score: 152870, sector: "Data Cathedral" },
+  { name: "Guardian-B9C4", wave: 31, score: 120440, sector: "Reator de Fusão" },
+  { name: "Guardian-1E08", wave: 28, score: 98110, sector: "Laboratório" },
+  { name: "Guardian-5D7A", wave: 22, score: 76500, sector: "Laboratório" },
+];
+
+function useGuardianId() {
+  const [id, setId] = useState("");
+  useEffect(() => {
+    let v = localStorage.getItem("catkeeper_guardian_id");
+    if (!v) {
+      v = "Guardian-" + Math.random().toString(16).slice(2, 6).toUpperCase();
+      localStorage.setItem("catkeeper_guardian_id", v);
+    }
+    setId(v);
+  }, []);
+  return id;
+}
+
+const Index = () => {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [gameAvailable, setGameAvailable] = useState<boolean | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const guardian = useGuardianId();
+
+  useEffect(() => {
+    fetch(GAME_URL, { method: "HEAD" })
+      .then((r) => setGameAvailable(r.ok && (r.headers.get("content-type") ?? "").includes("html")))
+      .catch(() => setGameAvailable(false));
+  }, []);
+
+  const goFullscreen = async () => {
+    const el = frameRef.current;
+    if (!el) return;
+    try {
+      await el.requestFullscreen();
+      // @ts-expect-error orientation lock é suportado apenas em alguns navegadores móveis
+      await screen.orientation?.lock?.("landscape");
+    } catch { /* ignorado */ }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center" style={{ backgroundColor: '#fcfbf8' }}>
-      <img data-lovable-blank-page-placeholder="REMOVE_THIS" src="/placeholder.svg" alt="Your app will live here!" />
-    </div>
+    <main className="min-h-screen bg-background bg-grid text-foreground">
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
+        <span className="font-display text-lg font-black text-primary text-glow">CATKEEPER</span>
+        <span className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Shield className="h-4 w-4 text-primary" /> {guardian}
+        </span>
+      </header>
+
+      <section className="mx-auto max-w-6xl px-4 pb-8 pt-4">
+        <p className="mb-2 text-sm uppercase tracking-[0.3em] text-accent">Protocolo Âncora-01</p>
+        <h1 className="text-3xl font-black leading-tight md:text-5xl">
+          Proteja <span className="text-primary text-glow">TAURIEL-01</span>.<br />O Vazio quer o gato.
+        </h1>
+        <p className="mt-4 max-w-xl text-lg text-muted-foreground">
+          Shooter twin-stick cyberpunk direto no navegador. Segure a Âncora, sobreviva às ondas e acumule Dados de Ressonância.
+        </p>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4">
+        <div
+          ref={frameRef}
+          className="relative aspect-video w-full overflow-hidden rounded border border-primary/40 bg-card glow-primary"
+        >
+          {playing && gameAvailable ? (
+            <iframe src={GAME_URL} title="CatKeeper" className="h-full w-full border-0" allow="fullscreen; autoplay; gamepad" />
+          ) : (
+            <div className="scanlines flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
+              <Gamepad2 className="h-12 w-12 text-primary" />
+              {gameAvailable ? (
+                <Button size="lg" onClick={() => setPlaying(true)} className="font-display">
+                  INICIAR MISSÃO
+                </Button>
+              ) : (
+                <>
+                  <p className="font-display text-lg">Aguardando a build WebGL</p>
+                  <p className="max-w-md text-sm text-muted-foreground">
+                    Assim que a build do jogo for enviada, ela roda aqui com tela cheia e modo paisagem.
+                  </p>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground md:hidden">
+            <RotateCw className="h-4 w-4 text-accent" /> Gire o celular para o modo paisagem
+          </p>
+          <Button variant="outline" size="sm" onClick={goFullscreen} className="ml-auto">
+            <Maximize2 className="mr-2 h-4 w-4" /> Tela cheia
+          </Button>
+        </div>
+      </section>
+
+      <section className="mx-auto grid max-w-6xl gap-6 px-4 py-12 md:grid-cols-3">
+        <div className="rounded border border-border bg-card p-5">
+          <h2 className="mb-4 flex items-center gap-2 text-sm font-bold"><Cpu className="h-4 w-4 text-primary" /> GUARDIÃO</h2>
+          <p className="text-sm text-muted-foreground">Identidade</p>
+          <p className="font-display text-xl text-primary">{guardian}</p>
+          <p className="mt-4 text-sm text-muted-foreground">Dados de Ressonância</p>
+          <p className="font-display text-xl">0 ◈</p>
+          <Button variant="secondary" className="mt-5 w-full" disabled>
+            Vincular conta (+150 ◈) — em breve
+          </Button>
+        </div>
+
+        <div className="rounded border border-border bg-card p-5 md:col-span-2">
+          <h2 className="mb-1 flex items-center gap-2 text-sm font-bold"><Trophy className="h-4 w-4 text-accent" /> RANKING GLOBAL</h2>
+          <p className="mb-4 text-xs text-muted-foreground">Exemplo — o ranking real entra quando o backend for ativado.</p>
+          <ol className="divide-y divide-border">
+            {DEMO_LEADERBOARD.map((r, i) => (
+              <li key={r.name} className="flex items-center gap-3 py-2.5">
+                <span className={`w-6 font-display text-sm ${i === 0 ? "text-accent" : "text-muted-foreground"}`}>{i + 1}</span>
+                <span className="flex-1 font-semibold">{r.name}</span>
+                <span className="hidden text-sm text-muted-foreground sm:block">{r.sector}</span>
+                <span className="w-16 text-right text-sm">Onda {r.wave}</span>
+                <span className="w-20 text-right font-display text-sm text-primary">{r.score.toLocaleString("pt-BR")}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground">
+        CatKeeper · Setores 01–04 · Ondas infinitas
+      </footer>
+    </main>
   );
 };
-
-const Index = PlaceholderIndex;
 
 export default Index;
