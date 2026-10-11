@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd593a47ecf4501459d543bbaf55e1ed, type: 3}
+  m_Name: WeaponData_BinaryRifle
+  m_EditorClassIdentifier: 
+  weaponName: Binary Rifle
+  poolKey: LaserBolt
+  damage: 25
+  fireRate: 5.5
+  penetrationCount: 1
+  spreadAngle: 0
+  projectilesPerShot: 1
+  projectileSpeed: 22
+  visualPrefab: {fileID: 0}
+  fireSFX: {fileID: 0}
+  reloadSFX: {fileID: 0}
+  fireSFXKey: sfx_player_fire
