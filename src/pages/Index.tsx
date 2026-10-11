@@ -1,24 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Maximize2, RotateCw, Shield, Trophy, Gamepad2, Cpu } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 const GAME_URL = "/game/index.html";
 
-// Dados de exemplo — serão substituídos pelo ranking real quando o backend estiver ativo.
-const DEMO_LEADERBOARD = [
-  { name: "Guardian-7A21", wave: 42, score: 184320, sector: "Orbital Graveyard" },
-  { name: "Guardian-03FF", wave: 37, score: 152870, sector: "Data Cathedral" },
-  { name: "Guardian-B9C4", wave: 31, score: 120440, sector: "Reator de Fusão" },
-  { name: "Guardian-1E08", wave: 28, score: 98110, sector: "Laboratório" },
-  { name: "Guardian-5D7A", wave: 22, score: 76500, sector: "Laboratório" },
-];
+type Row = { id: string; guardian_id: string; wave: number; score: number; sector: string };
 
 function useGuardianId() {
   const [id, setId] = useState("");
   useEffect(() => {
     let v = localStorage.getItem("catkeeper_guardian_id");
     if (!v) {
-      v = "Guardian-" + Math.random().toString(16).slice(2, 6).toUpperCase();
+      v = "Guardian-" + Math.random().toString(16).slice(2, 6).toUpperCase().padEnd(4, "0");
       localStorage.setItem("catkeeper_guardian_id", v);
     }
     setId(v);
@@ -31,12 +25,37 @@ const Index = () => {
   const [gameAvailable, setGameAvailable] = useState<boolean | null>(null);
   const [playing, setPlaying] = useState(false);
   const guardian = useGuardianId();
+  const [rows, setRows] = useState<Row[]>([]);
+  const [resonance, setResonance] = useState(0);
+
+  const loadBoard = () =>
+    supabase.from("leaderboard").select("id,guardian_id,wave,score,sector").order("score", { ascending: false }).limit(10)
+      .then(({ data }) => setRows((data as Row[]) ?? []));
 
   useEffect(() => {
     fetch(GAME_URL, { method: "HEAD" })
       .then((r) => setGameAvailable(r.ok && (r.headers.get("content-type") ?? "").includes("html")))
       .catch(() => setGameAvailable(false));
+    loadBoard();
   }, []);
+
+  useEffect(() => {
+    if (!guardian) return;
+    supabase.functions.invoke("game-api", { body: { action: "get_vault", guardian_id: guardian } })
+      .then(({ data }) => setResonance(data?.vault?.resonance_data ?? 0));
+    // O jogo WebGL envia o fim da partida com window.parent.postMessage({ type: "catkeeper_run", ... })
+    const onMsg = async (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || e.data?.type !== "catkeeper_run") return;
+      const { wave, score, sector, resonance_earned } = e.data;
+      const { data } = await supabase.functions.invoke("game-api", {
+        body: { action: "submit_run", guardian_id: guardian, wave, score, sector, resonance_earned },
+      });
+      if (data?.vault) setResonance(data.vault.resonance_data);
+      loadBoard();
+    };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, [guardian]);
 
   const goFullscreen = async () => {
     const el = frameRef.current;
