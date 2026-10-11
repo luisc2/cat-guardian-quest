@@ -1,24 +1,74 @@
-# Logs
-logs
-*.log
+# ==============================================================================
+# CatKeeper — Unified .gitignore (Unity 6 + Web / Lovable / Node.js)
+# ==============================================================================
+
+# --- Node & Web frontend/backend ---
+node_modules
+dist
+dist-ssr
+*.local
+.env.local
+.env.*.local
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
+# --- Unity generated folders & caches ---
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Mm]emoryCaptures/
+[Uu]ser[Ss]ettings/
+[Aa]uto[Gg]enerated/
+[Rr]ecordings/
 
-# Editor directories and files
+# --- Asset store / crash reports ---
+sysinfo.txt
+*.stackdump
+
+# --- Builds and packages ---
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# --- IDE & Editor files ---
+.vs/
+.idea/
 .vscode/*
 !.vscode/extensions.json
-.idea
-.DS_Store
+*.csproj
+*.sln
 *.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.opendb
+*.VC.db
 *.ntvs*
 *.njsproj
-*.sln
 *.sw?
+
+# --- OS generated ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+[Dd]esktop.ini
+
+# --- Scratch & logs ---
+scratch/
+*.log
+*.txt
+!Assets/**/*.txt

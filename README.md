@@ -1,216 +1,88 @@
-# Cat Protector Sim
+# 🐾 CatKeeper — Documentação de Arquitetura & Guia do Projeto
 
-You are a senior Unity mobile game developer.
+> **Engine:** Unity 6 (6000.0.74f1)  
+> **Render Pipeline:** Universal Render Pipeline (URP)  
+> **Target Platforms:** PC / Mobile (Android/iOS) / WebGL Mobile  
+> **Web Platform:** Vite + React + Tailwind + Supabase (Lovable)  
+> **Gênero:** Top-Down Sci-Fi Roguelite / Arena Defense  
 
-You are CONTINUING an existing project. Do NOT start from scratch.
+---
 
-----------------------------------
+## 📑 Sumário Executivo
 
-🎮 GAME SUMMARY
+**CatKeeper** é um jogo de ação tática e sobrevivência em visão isométrica/top-down. O jogador explora instalações científicas abandonadas pós-colapso dimensional enquanto protege uma criatura fundamental: o **Gato Quântico** (Âncora de Realidade). 
 
-----------------------------------
+O projeto foi construído sobre três pilares de engenharia:
+1. **Escalabilidade Multi-Mapas:** Desacoplamento total de coordenadas absolutas e dados de cena para suportar múltiplos mapas e biomas.
+2. **Polimorfismo e Reusabilidade:** Hierarquias de classes abstratas e interfaces (`IDamageable`, `WeaponBase`, `PickupBase`, `IAudioService`, `ISaveService`, `IMatchStatsService`) que permitem adicionar novos conteúdos sem alterar lógica existente.
+3. **Simulação vs. Apresentação (Zero-GC):** Lógica pura de gameplay desacoplada de efeitos visuais e áudio, com pooling de objetos (`CatKeeperPoolManager`) e alocações nulas durante o combate.
 
-Game name: CatKeeper
+---
 
-Mobile FPS where:
+## 🎮 Core Loop do Jogo
 
-- Player holds a cat (important gameplay element)
+```mermaid
+flowchart TD
+    Start([Início da Partida]) --> Pedestal[Gato repousa no Pedestal]
+    Pedestal --> Combat[Início da Onda: Inimigos invadem]
+    Combat --> Strategy{Decisão Tática}
+    Strategy -->|Largar Gato| SoloCombat[Combate Ágil / Tiro Preciso / Gato Vulnerável]
+    Strategy -->|Carregar Gato| BuffedCombat[Aura Quântica / Magnetismo Expandido / Foco dos Inimigos]
+    SoloCombat --> KillEnemies[Inimigos Derrotados]
+    BuffedCombat --> KillEnemies
+    KillEnemies --> Drops[Drops Físicos de Fragmentos de Dados]
+    Drops --> Collect[Coleta Magnética de Recursos]
+    Collect --> EndWave{Fim da Onda}
+    EndWave -->|Inter-Wave| Shop[Nomad Station: Loja de Upgrades & Quantum Surge]
+    Shop --> NextWave[Próxima Onda com Dificuldade Escalonada]
+    NextWave --> Combat
+    Combat -->|Estabilidade = 0| GameOver([Colapso da Realidade])
+```
 
-- Enemies try to steal the cat
+---
 
-- Core gameplay is tension and protection
+## 🏗️ Princípios de Arquitetura & Clean Code
 
-----------------------------------
+O projeto segue rigorosamente os princípios **SOLID**, injeção de dependências **VContainer** e as melhores práticas do ecossistema Unity:
 
-⚙️ EXISTING SYSTEMS (DO NOT REWRITE)
+### 1. Separação Estrita: Simulação vs. Apresentação
+- Classes de mecânica (`EnemyHealth`, `WaveManager`, `CatSystem`) processam dados, fórmulas de dano e estados.
+- Feedbacks visuais e sonoros (`EnemyHitFeedback`, `CameraFeedbackController`, `CatAuraEffect`, `AudioManager`) escutam eventos ou reagem de forma desacoplada via interfaces.
 
-----------------------------------
+### 2. Comunicação Orientada a Eventos & Injeção de Dependência
+- Dependências são injetadas via método `[VContainer.Inject] public void Construct(...)`.
+- `MatchEndUI` recebe `IAudioService`, `ISaveService` e `IMatchStatsService` via VContainer.
+- `WaveManager` descobre âncoras da arena via `IMapAnchors`.
 
-The project already has:
+### 3. Alta Performance & Zero-GC em Runtime
+- **Object Pooling Centralizado (`CatKeeperPoolManager` / `ObjectPooler`):** Projéteis, partículas de impacto, morte quântica e pickups são reciclados em memória pré-alocada.
+- **MaterialPropertyBlock (`EnemyHitFeedback.cs`):** Flash de hit nos inimigos sem clonar materiais em runtime.
 
-- PlayerController (movement + camera)
+---
 
-- ShootingSystem
+## 🗺️ Escalabilidade Multi-Mapas (Multi-Map Architecture)
 
-- CatSystem with states:
+Qualquer nova cena é plug-and-play implementando o contrato de mapa:
+1. **Âncoras de Infiltração:** Marcadas com Tag `"SpawnPoint"` ou fornecidas via `IMapAnchors.MapSpawnPoints`.
+2. **Âncora da Relíquia/Pedestal:** Marcada com Tag `"Pedestal"` ou fornecida via `IMapAnchors.PedestalAnchor`.
+3. **Superfície NavMesh Válida:** O `WaveManager.ResolveSafeSpawnPosition()` resolve no NavMesh automaticamente.
+4. **Volume de Limbo Rescue:** `ArenaLimboRescue` abaixo do chão para resgate de entidades caídas.
 
-  - Held
+---
 
-  - Dropped
+## 🌐 Web Portal, Backend & WebGL Bridge (Lovable / Supabase)
 
-  - Captured
+O ecossistema **CatKeeper** inclui uma plataforma web interativa com ranking global e cofre de dados em tempo real:
+- **Build WebGL Mobile/Desktop:** Hospedada na pasta `public/game/` (`index.html`, `Build/CatKeeper.data`, `Build/CatKeeper.wasm`).
+- **Bridge WebGL (`CatKeeperBridge.jslib`):** Comunicação entre Unity e a página web via `window.parent.postMessage({ type: "catkeeper_run", ... })` ao término de cada partida.
+- **Backend & Database:** Drizzle ORM + Supabase PostgreSQL gerenciando persistência de recordes e perfis de Guardiões.
 
-- EnemyAI with states:
-
-  - ChasePlayer
-
-  - ChaseCat
-
-  - EscapeWithCat
-
-You MUST integrate with these systems.
-
-Do NOT recreate or replace them.
-
-----------------------------------
-
-🎯 TASK
-
-----------------------------------
-
-Implement a COMPLETE and SIMPLE game loop with a wave-based system.
-
-----------------------------------
-
-🎮 GAME LOOP
-
-----------------------------------
-
-Create:
-
-START → WAVES → DIFFICULTY → GAME OVER → RESTART
-
-----------------------------------
-
-📊 GAME STATES
-
-----------------------------------
-
-Use enum:
-
-- Start
-
-- Playing
-
-- GameOver
-
-----------------------------------
-
-🌊 WAVE SYSTEM
-
-----------------------------------
-
-Create WaveManager:
-
-- Wave-based enemy spawning
-
-- Increase enemy count per wave
-
-- Reduce spawn delay slightly over time
-
-Example:
-
-- Wave 1: 3 enemies
-
-- Wave 2: 5 enemies
-
-- Wave 3: 7 enemies
-
-Include:
-
-- Delay between waves (2–5 seconds)
-
-----------------------------------
-
-😈 ENEMY SPAWNING
-
-----------------------------------
-
-- Use Transform[] spawnPoints
-
-- Random spawn positions
-
-- Limit max active enemies (mobile optimization)
-
-----------------------------------
-
-🐱 CAT INTEGRATION
-
-----------------------------------
-
-- If cat state == Captured and not recovered → trigger GameOver
-
-- Allow small delay before game over
-
-----------------------------------
-
-🔁 RESTART SYSTEM
-
-----------------------------------
-
-Create RestartGame():
-
-Reset:
-
-- wave number
-
-- active enemies
-
-- cat state
-
-- player state
-
-----------------------------------
-
-📱 MOBILE OPTIMIZATION
-
-----------------------------------
-
-- Use coroutines (no heavy Update loops)
-
-- Keep logic lightweight
-
-- Limit enemies
-
-----------------------------------
-
-📦 OUTPUT
-
-----------------------------------
-
-Provide ONLY:
-
-1. GameManager.cs
-
-2. WaveManager.cs
-
-- Clean, simple code
-
-- Well commented
-
-- Easy to plug into Unity
-
-----------------------------------
-
-🚫 DO NOT:
-
-----------------------------------
-
-- Rewrite existing systems
-
-- Add unnecessary complexity
-
-- Add UI or menus
-
-Focus on a working MVP.
-
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/97379688-3331-49ed-b656-50b77dfade8c).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
+### Desenvolvimento Web Local:
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+npm install
 npm run dev
 ```
+
+### Desenvolvimento Unity:
+- Abra o projeto com Unity 6 (6000.0.74f1) Universal Render Pipeline (URP).
+- Para compilar a solução: `dotnet build CatKeep.sln`.
