@@ -14,7 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      guardian_vault: {
+        Row: {
+          best_wave: number
+          guardian_id: string
+          resonance_data: number
+          updated_at: string
+        }
+        Insert: {
+          best_wave?: number
+          guardian_id: string
+          resonance_data?: number
+          updated_at?: string
+        }
+        Update: {
+          best_wave?: number
+          guardian_id?: string
+          resonance_data?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      leaderboard: {
+        Row: {
+          created_at: string
+          guardian_id: string
+          id: string
+          score: number
+          sector: string
+          wave: number
+        }
+        Insert: {
+          created_at?: string
+          guardian_id: string
+          id?: string
+          score?: number
+          sector?: string
+          wave?: number
+        }
+        Update: {
+          created_at?: string
+          guardian_id?: string
+          id?: string
+          score?: number
+          sector?: string
+          wave?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
