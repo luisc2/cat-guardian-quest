@@ -1,24 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Maximize2, RotateCw, Shield, Trophy, Gamepad2, Cpu } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 const GAME_URL = "/game/index.html";
 
-// Dados de exemplo — serão substituídos pelo ranking real quando o backend estiver ativo.
-const DEMO_LEADERBOARD = [
-  { name: "Guardian-7A21", wave: 42, score: 184320, sector: "Orbital Graveyard" },
-  { name: "Guardian-03FF", wave: 37, score: 152870, sector: "Data Cathedral" },
-  { name: "Guardian-B9C4", wave: 31, score: 120440, sector: "Reator de Fusão" },
-  { name: "Guardian-1E08", wave: 28, score: 98110, sector: "Laboratório" },
-  { name: "Guardian-5D7A", wave: 22, score: 76500, sector: "Laboratório" },
-];
+type Row = { id: string; guardian_id: string; wave: number; score: number; sector: string };
 
 function useGuardianId() {
   const [id, setId] = useState("");
   useEffect(() => {
     let v = localStorage.getItem("catkeeper_guardian_id");
     if (!v) {
-      v = "Guardian-" + Math.random().toString(16).slice(2, 6).toUpperCase();
+      v = "Guardian-" + Math.random().toString(16).slice(2, 6).toUpperCase().padEnd(4, "0");
       localStorage.setItem("catkeeper_guardian_id", v);
     }
     setId(v);
@@ -31,12 +25,37 @@ const Index = () => {
   const [gameAvailable, setGameAvailable] = useState<boolean | null>(null);
   const [playing, setPlaying] = useState(false);
   const guardian = useGuardianId();
+  const [rows, setRows] = useState<Row[]>([]);
+  const [resonance, setResonance] = useState(0);
+
+  const loadBoard = () =>
+    supabase.from("leaderboard").select("id,guardian_id,wave,score,sector").order("score", { ascending: false }).limit(10)
+      .then(({ data }) => setRows((data as Row[]) ?? []));
 
   useEffect(() => {
     fetch(GAME_URL, { method: "HEAD" })
       .then((r) => setGameAvailable(r.ok && (r.headers.get("content-type") ?? "").includes("html")))
       .catch(() => setGameAvailable(false));
+    loadBoard();
   }, []);
+
+  useEffect(() => {
+    if (!guardian) return;
+    supabase.functions.invoke("game-api", { body: { action: "get_vault", guardian_id: guardian } })
+      .then(({ data }) => setResonance(data?.vault?.resonance_data ?? 0));
+    // O jogo WebGL envia o fim da partida com window.parent.postMessage({ type: "catkeeper_run", ... })
+    const onMsg = async (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || e.data?.type !== "catkeeper_run") return;
+      const { wave, score, sector, resonance_earned } = e.data;
+      const { data } = await supabase.functions.invoke("game-api", {
+        body: { action: "submit_run", guardian_id: guardian, wave, score, sector, resonance_earned },
+      });
+      if (data?.vault) setResonance(data.vault.resonance_data);
+      loadBoard();
+    };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, [guardian]);
 
   const goFullscreen = async () => {
     const el = frameRef.current;
@@ -108,20 +127,22 @@ const Index = () => {
           <p className="text-sm text-muted-foreground">Identidade</p>
           <p className="font-display text-xl text-primary">{guardian}</p>
           <p className="mt-4 text-sm text-muted-foreground">Dados de Ressonância</p>
-          <p className="font-display text-xl">0 ◈</p>
+          <p className="font-display text-xl">{resonance.toLocaleString("pt-BR")} ◈</p>
           <Button variant="secondary" className="mt-5 w-full" disabled>
             Vincular conta (+150 ◈) — em breve
           </Button>
         </div>
 
         <div className="rounded border border-border bg-card p-5 md:col-span-2">
-          <h2 className="mb-1 flex items-center gap-2 text-sm font-bold"><Trophy className="h-4 w-4 text-accent" /> RANKING GLOBAL</h2>
-          <p className="mb-4 text-xs text-muted-foreground">Exemplo — o ranking real entra quando o backend for ativado.</p>
+          <h2 className="mb-4 flex items-center gap-2 text-sm font-bold"><Trophy className="h-4 w-4 text-accent" /> RANKING GLOBAL</h2>
+          {rows.length === 0 && (
+            <p className="text-sm text-muted-foreground">Nenhuma partida registrada ainda. Seja o primeiro Guardião no ranking.</p>
+          )}
           <ol className="divide-y divide-border">
-            {DEMO_LEADERBOARD.map((r, i) => (
-              <li key={r.name} className="flex items-center gap-3 py-2.5">
+            {rows.map((r, i) => (
+              <li key={r.id} className="flex items-center gap-3 py-2.5">
                 <span className={`w-6 font-display text-sm ${i === 0 ? "text-accent" : "text-muted-foreground"}`}>{i + 1}</span>
-                <span className="flex-1 font-semibold">{r.name}</span>
+                <span className={`flex-1 font-semibold ${r.guardian_id === guardian ? "text-primary" : ""}`}>{r.guardian_id}</span>
                 <span className="hidden text-sm text-muted-foreground sm:block">{r.sector}</span>
                 <span className="w-16 text-right text-sm">Onda {r.wave}</span>
                 <span className="w-20 text-right font-display text-sm text-primary">{r.score.toLocaleString("pt-BR")}</span>
