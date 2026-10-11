@@ -43,8 +43,8 @@ const Index = () => {
     if (!el) return;
     try {
       await el.requestFullscreen();
-      // @ts-expect-error orientation lock é suportado apenas em alguns navegadores móveis
-      await screen.orientation?.lock?.("landscape");
+      const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+      await o?.lock?.("landscape");
     } catch { /* ignorado */ }
   };
 
