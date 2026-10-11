@@ -1,0 +1,360 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   HUDView.uss — Cyberpunk Modern UI Toolkit Stylesheet for CatKeeper
+   Neon Palette:
+     Cyan:    #00f0ff
+     Magenta: #ff0055
+     Yellow:  #ffe600
+     Dark BG: rgba(6, 11, 20, 0.88)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Viewport & Safe Area ── */
+.hud-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.safe-area {
+    width: 100%;
+    height: 100%;
+    padding-left: 20px;
+    padding-right: 20px;
+    padding-top: 14px;
+    padding-bottom: 16px;
+    justify-content: space-between;
+}
+
+/* ── Typography & Neon Colors ── */
+.cyan-text {
+    color: #00f0ff;
+}
+
+.cyan-accent {
+    color: #00f0ff;
+}
+
+.magenta-text {
+    color: #ff0055;
+}
+
+.magenta-accent {
+    color: #ff0055;
+}
+
+.yellow-text {
+    color: #ffe600;
+}
+
+.white-text {
+    color: #ffffff;
+}
+
+/* ── Reusable Cyber Card / Panel ── */
+.cyber-card {
+    background-color: rgba(6, 11, 22, 0.88);
+    border-width: 1.5px;
+    border-color: rgba(0, 240, 255, 0.35);
+    border-top-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+    border-top-right-radius: 2px;
+    border-bottom-left-radius: 2px;
+    padding-left: 12px;
+    padding-right: 12px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+
+/* ── Header Top Bar ── */
+.top-bar {
+    position: absolute;
+    top: 12px;
+    left: 0;
+    right: 0;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+}
+
+.cyber-pill {
+    flex-direction: row;
+    align-items: center;
+    background-color: rgba(6, 11, 22, 0.92);
+    border-width: 1px;
+    padding-left: 10px;
+    padding-right: 10px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    margin-left: 6px;
+    margin-right: 6px;
+    border-top-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+}
+
+.cyber-pill--cyan {
+    border-color: #00f0ff;
+}
+
+.cyber-pill--yellow {
+    border-color: #ffe600;
+}
+
+.cyber-pill--magenta {
+    border-color: #ff0055;
+}
+
+.pill-prefix {
+    font-size: 10px;
+    -unity-font-style: bold;
+    margin-right: 6px;
+    letter-spacing: 1px;
+    opacity: 0.85;
+}
+
+.pill-main {
+    font-size: 13px;
+    -unity-font-style: bold;
+    letter-spacing: 1.2px;
+}
+
+/* ── Top-Right: Economy / Wallet ── */
+.wallet-card {
+    position: absolute;
+    top: 12px;
+    right: 18px;
+    flex-direction: row;
+    align-items: center;
+    border-color: rgba(0, 240, 255, 0.4);
+}
+
+.currency-row {
+    flex-direction: row;
+    align-items: center;
+    margin-left: 6px;
+    margin-right: 6px;
+}
+
+.currency-icon {
+    font-size: 16px;
+    -unity-font-style: bold;
+    margin-right: 4px;
+}
+
+.currency-value {
+    font-size: 14px;
+    -unity-font-style: bold;
+    letter-spacing: 0.5px;
+}
+
+/* ── Top-Left: Cat Widget / Reality Anchor ── */
+.cat-card {
+    position: absolute;
+    top: 12px;
+    left: 18px;
+    min-width: 220px;
+    border-color: rgba(0, 240, 255, 0.5);
+}
+
+.cat-header-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.cat-title-group {
+    flex-direction: column;
+}
+
+.cat-title-tag {
+    font-size: 9px;
+    color: rgba(0, 240, 255, 0.75);
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+}
+
+.cat-title-main {
+    font-size: 12px;
+    color: #ffffff;
+    -unity-font-style: bold;
+    letter-spacing: 0.8px;
+}
+
+.cat-status-badge {
+    font-size: 10px;
+    -unity-font-style: bold;
+    padding-left: 6px;
+    padding-right: 6px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    border-top-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+    letter-spacing: 0.8px;
+}
+
+.cat-status--held {
+    background-color: #00f0ff;
+    color: #040910;
+}
+
+.cat-status--dropped {
+    background-color: #ffe600;
+    color: #040910;
+}
+
+.cat-status--captured {
+    background-color: #ff0055;
+    color: #ffffff;
+}
+
+.cat-stability-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.cat-stability-bar {
+    flex-grow: 1;
+    margin-right: 8px;
+}
+
+.cat-stability-text {
+    font-size: 12px;
+    -unity-font-style: bold;
+    min-width: 38px;
+    -unity-text-align: middle-right;
+}
+
+/* ── Progress Bar Styling ── */
+.cyber-progress-bar {
+    height: 12px;
+    margin: 0;
+    padding: 0;
+}
+
+.cyber-progress-bar .unity-progress-bar__background {
+    background-color: rgba(3, 7, 14, 0.95);
+    border-width: 1px;
+    border-color: rgba(0, 240, 255, 0.4);
+    border-top-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+    height: 12px;
+}
+
+.cyber-progress-bar .unity-progress-bar__progress {
+    background-color: #00f0ff;
+    border-top-left-radius: 3px;
+    border-bottom-right-radius: 3px;
+    height: 10px;
+    margin: 1px;
+}
+
+.cat-stability-bar .unity-progress-bar__progress {
+    background-color: #00f0ff;
+}
+
+.reload-progress-bar .unity-progress-bar__progress {
+    background-color: #ffe600;
+}
+
+.cyber-progress-bar .unity-progress-bar__title-container {
+    display: none;
+}
+
+/* ── Mid-Right: Combo & Rank Badge ── */
+.combo-container {
+    position: absolute;
+    right: 20px;
+    top: 36%;
+    align-items: flex-end;
+}
+
+.combo-rank-badge {
+    background-color: rgba(6, 11, 22, 0.92);
+    border-width: 1.5px;
+    border-color: #ff0055;
+    color: #ff0055;
+    font-size: 18px;
+    -unity-font-style: bold;
+    padding-left: 12px;
+    padding-right: 12px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    border-top-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+    letter-spacing: 1.5px;
+}
+
+.combo-rank--active {
+    border-color: #ff0055;
+    color: #ffffff;
+    background-color: rgba(255, 0, 85, 0.3);
+}
+
+.combo-rank--inactive {
+    opacity: 0;
+}
+
+/* ── Bottom-Right: Weapon & Ammunition ── */
+.weapon-card {
+    position: absolute;
+    bottom: 16px;
+    right: 20px;
+    min-width: 180px;
+    border-color: rgba(0, 240, 255, 0.5);
+    align-items: flex-end;
+}
+
+.weapon-info-row {
+    align-items: flex-end;
+    margin-bottom: 2px;
+}
+
+.weapon-prefix-text {
+    font-size: 8px;
+    color: rgba(0, 240, 255, 0.7);
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+}
+
+.weapon-name-text {
+    font-size: 13px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+}
+
+.ammo-display-row {
+    flex-direction: row;
+    align-items: flex-end;
+    margin-top: 2px;
+    margin-bottom: 4px;
+}
+
+.ammo-counter-text {
+    font-size: 26px;
+    color: #ffffff;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+}
+
+.reload-bar-container {
+    width: 100%;
+    margin-top: 2px;
+}
+
+.reload-progress-bar {
+    width: 100%;
+    height: 8px;
+}
+
+.reload-progress-bar .unity-progress-bar__background {
+    height: 8px;
+    border-color: rgba(255, 230, 0, 0.4);
+}
+
+.reload-progress-bar .unity-progress-bar__progress {
+    height: 6px;
+    background-color: #ffe600;
+}
