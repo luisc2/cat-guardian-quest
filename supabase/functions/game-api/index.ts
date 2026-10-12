@@ -2,20 +2,22 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
 
+const SECTORS = ["Laboratório", "Reator de Fusão", "Data Cathedral", "Orbital Graveyard"] as const;
+
 const Body = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("submit_run"),
-    guardian_id: z.string().regex(/^Guardian-[0-9A-F]{4,8}$/),
-    wave: z.number().int().min(0).max(10000),
-    score: z.number().int().min(0).max(100_000_000),
-    sector: z.string().min(1).max(40),
-    resonance_earned: z.number().int().min(0).max(100000),
+    wave: z.number().int().min(1).max(500),
+    score: z.number().int().min(0),
+    sector: z.enum(SECTORS).catch("Laboratório"),
   }),
-  z.object({
-    action: z.literal("get_vault"),
-    guardian_id: z.string().regex(/^Guardian-[0-9A-F]{4,8}$/),
-  }),
+  z.object({ action: z.literal("get_vault") }),
 ]);
+
+// Regras anti-fraude: pontuação máxima plausível por onda e intervalo mínimo entre partidas.
+const MAX_SCORE_PER_WAVE = 2500;
+const MIN_SECONDS_BETWEEN_RUNS = 30;
+const MIN_SECONDS_PER_WAVE = 8;
 
 const json = (d: unknown, status = 200) =>
   new Response(JSON.stringify(d), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -23,29 +25,50 @@ const json = (d: unknown, status = 200) =>
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
+    const url = Deno.env.get("SUPABASE_URL")!;
+    const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
+    const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: { user } } = await db.auth.getUser(token);
+    if (!user) return json({ error: "Faça login para jogar valendo." }, 401);
+
     const parsed = Body.safeParse(await req.json());
-    if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400);
-    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    if (!parsed.success) return json({ error: "Dados inválidos" }, 400);
     const b = parsed.data;
 
-    const { data: vault } = await db.from("guardian_vault").select("*").eq("guardian_id", b.guardian_id).maybeSingle();
-    if (b.action === "get_vault") return json({ vault: vault ?? { guardian_id: b.guardian_id, resonance_data: 0, best_wave: 0 } });
+    const { data: profile } = await db.from("profiles").select("guardian_name").eq("id", user.id).maybeSingle();
+    const name = profile?.guardian_name ?? "Guardian-" + user.id.replace(/-/g, "").slice(0, 6).toUpperCase();
+    const { data: vault } = await db.from("guardian_vault").select("*").eq("user_id", user.id).maybeSingle();
+    const cur = vault ?? { guardian_id: name, user_id: user.id, resonance_data: 0, best_wave: 0, last_run_at: null };
+
+    if (b.action === "get_vault") return json({ vault: cur, guardian: name });
+
+    const now = Date.now();
+    const last = cur.last_run_at ? new Date(cur.last_run_at).getTime() : 0;
+    const since = (now - last) / 1000;
+    if (since < MIN_SECONDS_BETWEEN_RUNS) return json({ error: "Partida enviada rápido demais." }, 429);
+    if (last && since < b.wave * MIN_SECONDS_PER_WAVE) return json({ error: "Partida impossível de ser tão curta." }, 422);
+    if (b.score > b.wave * MAX_SCORE_PER_WAVE) return json({ error: "Pontuação incompatível com a onda." }, 422);
+
+    // Recompensa calculada no servidor — o jogo não decide quanto ganha.
+    const earned = Math.floor(b.score / 100) + b.wave * 5;
 
     const { error: e1 } = await db.from("leaderboard").insert({
-      guardian_id: b.guardian_id, wave: b.wave, score: b.score, sector: b.sector,
+      guardian_id: name, user_id: user.id, wave: b.wave, score: b.score, sector: b.sector,
     });
     if (e1) throw e1;
     const next = {
-      guardian_id: b.guardian_id,
-      resonance_data: (vault?.resonance_data ?? 0) + b.resonance_earned,
-      best_wave: Math.max(vault?.best_wave ?? 0, b.wave),
-      updated_at: new Date().toISOString(),
+      guardian_id: name,
+      user_id: user.id,
+      resonance_data: cur.resonance_data + earned,
+      best_wave: Math.max(cur.best_wave, b.wave),
+      last_run_at: new Date(now).toISOString(),
+      updated_at: new Date(now).toISOString(),
     };
-    const { error: e2 } = await db.from("guardian_vault").upsert(next);
+    const { error: e2 } = await db.from("guardian_vault").upsert(next, { onConflict: "user_id" });
     if (e2) throw e2;
-    return json({ vault: next });
+    return json({ vault: next, earned, guardian: name });
   } catch (e) {
     console.error(e);
-    return json({ error: String((e as Error).message ?? e) }, 500);
+    return json({ error: "Erro interno" }, 500);
   }
 });
