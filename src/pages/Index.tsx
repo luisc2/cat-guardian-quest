@@ -70,7 +70,7 @@ const Index = () => {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
         <span className="font-display text-lg font-black text-primary text-glow">CATKEEPER</span>
         <span className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Shield className="h-4 w-4 text-primary" /> {guardian}
+          <Shield className="h-4 w-4 text-primary" /> {session ? guardian : <Link to="/auth" className="text-primary">Entrar</Link>}
         </span>
       </header>
 
@@ -123,12 +123,16 @@ const Index = () => {
         <div className="rounded border border-border bg-card p-5">
           <h2 className="mb-4 flex items-center gap-2 text-sm font-bold"><Cpu className="h-4 w-4 text-primary" /> GUARDIÃO</h2>
           <p className="text-sm text-muted-foreground">Identidade</p>
-          <p className="font-display text-xl text-primary">{guardian}</p>
+          <p className="font-display text-xl text-primary">{session ? guardian : "Visitante"}</p>
           <p className="mt-4 text-sm text-muted-foreground">Dados de Ressonância</p>
           <p className="font-display text-xl">{resonance.toLocaleString("pt-BR")} ◈</p>
-          <Button variant="secondary" className="mt-5 w-full" disabled>
-            Vincular conta (+150 ◈) — em breve
-          </Button>
+          {session ? (
+            <Button variant="secondary" className="mt-5 w-full" onClick={() => supabase.auth.signOut()}>
+              <LogOut className="mr-2 h-4 w-4" /> Sair
+            </Button>
+          ) : (
+            <Button asChild className="mt-5 w-full"><Link to="/auth">Entrar / Criar conta (+150 ◈)</Link></Button>
+          )}
         </div>
 
         <div className="rounded border border-border bg-card p-5 md:col-span-2">
