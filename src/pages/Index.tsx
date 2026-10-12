@@ -140,7 +140,7 @@ const Index = () => {
             {rows.map((r, i) => (
               <li key={r.id} className="flex items-center gap-3 py-2.5">
                 <span className={`w-6 font-display text-sm ${i === 0 ? "text-accent" : "text-muted-foreground"}`}>{i + 1}</span>
-                <span className={`flex-1 font-semibold ${r.guardian_id === guardian ? "text-primary" : ""}`}>{r.guardian_id}</span>
+                <span className={`flex-1 font-semibold ${r.user_id === userId ? "text-primary" : ""}`}>{r.guardian_id}</span>
                 <span className="hidden text-sm text-muted-foreground sm:block">{r.sector}</span>
                 <span className="w-16 text-right text-sm">Onda {r.wave}</span>
                 <span className="w-20 text-right font-display text-sm text-primary">{r.score.toLocaleString("pt-BR")}</span>
