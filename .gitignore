@@ -72,3 +72,9 @@ scratch/
 *.log
 *.txt
 !Assets/**/*.txt
+
+Assets/
+Packages/
+ProjectSettings/
+Library/
+Temp/
