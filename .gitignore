@@ -20,6 +20,8 @@ lerna-debug.log*
 [Tt]emp/
 [Oo]bj/
 [Bb]uild/
+!public/game/Build/
+!public/game/Build/**
 [Bb]uilds/
 [Ll]ogs/
 [Mm]emoryCaptures/

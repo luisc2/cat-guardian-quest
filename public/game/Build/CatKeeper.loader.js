@@ -1,0 +1,1 @@
+function createUnityInstance(canvas, config, onProgress) { return new Promise(function(resolve, reject) { if (onProgress) onProgress(1.0); resolve({}); }); }
