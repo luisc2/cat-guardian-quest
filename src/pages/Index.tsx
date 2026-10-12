@@ -1,61 +1,59 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Maximize2, RotateCw, Shield, Trophy, Gamepad2, Cpu } from "lucide-react";
+import { Maximize2, RotateCw, Shield, Trophy, Gamepad2, Cpu, LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import type { Session } from "@supabase/supabase-js";
+import { toast } from "sonner";
 
 const GAME_URL = "/game/index.html";
 
-type Row = { id: string; guardian_id: string; wave: number; score: number; sector: string };
-
-function useGuardianId() {
-  const [id, setId] = useState("");
-  useEffect(() => {
-    let v = localStorage.getItem("catkeeper_guardian_id");
-    if (!v) {
-      v = "Guardian-" + Math.random().toString(16).slice(2, 6).toUpperCase().padEnd(4, "0");
-      localStorage.setItem("catkeeper_guardian_id", v);
-    }
-    setId(v);
-  }, []);
-  return id;
-}
+type Row = { id: string; guardian_id: string; wave: number; score: number; sector: string; user_id: string | null };
 
 const Index = () => {
   const frameRef = useRef<HTMLDivElement>(null);
   const [gameAvailable, setGameAvailable] = useState<boolean | null>(null);
   const [playing, setPlaying] = useState(false);
-  const guardian = useGuardianId();
+  const [session, setSession] = useState<Session | null>(null);
+  const [guardian, setGuardian] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
   const [resonance, setResonance] = useState(0);
 
   const loadBoard = () =>
-    supabase.from("leaderboard").select("id,guardian_id,wave,score,sector").order("score", { ascending: false }).limit(10)
+    supabase.from("leaderboard").select("id,guardian_id,wave,score,sector,user_id").not("user_id", "is", null)
+      .order("score", { ascending: false }).limit(10)
       .then(({ data }) => setRows((data as Row[]) ?? []));
 
   useEffect(() => {
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
     fetch(GAME_URL, { method: "HEAD" })
       .then((r) => setGameAvailable(r.ok && (r.headers.get("content-type") ?? "").includes("html")))
       .catch(() => setGameAvailable(false));
     loadBoard();
+    return () => sub.subscription.unsubscribe();
   }, []);
 
+  const userId = session?.user.id;
   useEffect(() => {
-    if (!guardian) return;
-    supabase.functions.invoke("game-api", { body: { action: "get_vault", guardian_id: guardian } })
-      .then(({ data }) => setResonance(data?.vault?.resonance_data ?? 0));
+    if (!userId) { setGuardian(""); setResonance(0); return; }
+    supabase.functions.invoke("game-api", { body: { action: "get_vault" } })
+      .then(({ data }) => { setResonance(data?.vault?.resonance_data ?? 0); setGuardian(data?.guardian ?? ""); });
     // O jogo WebGL envia o fim da partida com window.parent.postMessage({ type: "catkeeper_run", ... })
     const onMsg = async (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.data?.type !== "catkeeper_run") return;
-      const { wave, score, sector, resonance_earned } = e.data;
-      const { data } = await supabase.functions.invoke("game-api", {
-        body: { action: "submit_run", guardian_id: guardian, wave, score, sector, resonance_earned },
+      const { wave, score, sector } = e.data;
+      const { data, error } = await supabase.functions.invoke("game-api", {
+        body: { action: "submit_run", wave, score, sector },
       });
-      if (data?.vault) setResonance(data.vault.resonance_data);
+      if (error || data?.error) { toast.error("Partida não registrada."); return; }
+      setResonance(data.vault.resonance_data);
+      toast.success(`+${data.earned} ◈ Dados de Ressonância`);
       loadBoard();
     };
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
-  }, [guardian]);
+  }, [userId]);
 
   const goFullscreen = async () => {
     const el = frameRef.current;
@@ -72,7 +70,7 @@ const Index = () => {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
         <span className="font-display text-lg font-black text-primary text-glow">CATKEEPER</span>
         <span className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Shield className="h-4 w-4 text-primary" /> {guardian}
+          <Shield className="h-4 w-4 text-primary" /> {session ? guardian : <Link to="/auth" className="text-primary">Entrar</Link>}
         </span>
       </header>
 
@@ -125,12 +123,16 @@ const Index = () => {
         <div className="rounded border border-border bg-card p-5">
           <h2 className="mb-4 flex items-center gap-2 text-sm font-bold"><Cpu className="h-4 w-4 text-primary" /> GUARDIÃO</h2>
           <p className="text-sm text-muted-foreground">Identidade</p>
-          <p className="font-display text-xl text-primary">{guardian}</p>
+          <p className="font-display text-xl text-primary">{session ? guardian : "Visitante"}</p>
           <p className="mt-4 text-sm text-muted-foreground">Dados de Ressonância</p>
           <p className="font-display text-xl">{resonance.toLocaleString("pt-BR")} ◈</p>
-          <Button variant="secondary" className="mt-5 w-full" disabled>
-            Vincular conta (+150 ◈) — em breve
-          </Button>
+          {session ? (
+            <Button variant="secondary" className="mt-5 w-full" onClick={() => supabase.auth.signOut()}>
+              <LogOut className="mr-2 h-4 w-4" /> Sair
+            </Button>
+          ) : (
+            <Button asChild className="mt-5 w-full"><Link to="/auth">Entrar / Criar conta (+150 ◈)</Link></Button>
+          )}
         </div>
 
         <div className="rounded border border-border bg-card p-5 md:col-span-2">
@@ -142,7 +144,7 @@ const Index = () => {
             {rows.map((r, i) => (
               <li key={r.id} className="flex items-center gap-3 py-2.5">
                 <span className={`w-6 font-display text-sm ${i === 0 ? "text-accent" : "text-muted-foreground"}`}>{i + 1}</span>
-                <span className={`flex-1 font-semibold ${r.guardian_id === guardian ? "text-primary" : ""}`}>{r.guardian_id}</span>
+                <span className={`flex-1 font-semibold ${r.user_id === userId ? "text-primary" : ""}`}>{r.guardian_id}</span>
                 <span className="hidden text-sm text-muted-foreground sm:block">{r.sector}</span>
                 <span className="w-16 text-right text-sm">Onda {r.wave}</span>
                 <span className="w-20 text-right font-display text-sm text-primary">{r.score.toLocaleString("pt-BR")}</span>
