@@ -26,14 +26,20 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
     const url = Deno.env.get("SUPABASE_URL")!;
-    const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
     const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const { data: { user } } = await db.auth.getUser(token);
-    if (!user) return json({ error: "Faça login para jogar valendo." }, 401);
 
-    const parsed = Body.safeParse(await req.json());
+    const parsed = Body.safeParse(await req.json().catch(() => ({})));
     if (!parsed.success) return json({ error: "Dados inválidos" }, 400);
     const b = parsed.data;
+
+    const { data: claims } = token ? await db.auth.getClaims(token) : { data: null };
+    const userId = claims?.claims?.sub as string | undefined;
+    if (!userId) {
+      if (b.action === "get_vault") return json({ vault: null, guardian: null });
+      return json({ error: "Faça login para jogar valendo." }, 401);
+    }
+    const user = { id: userId };
 
     const { data: profile } = await db.from("profiles").select("guardian_name").eq("id", user.id).maybeSingle();
     const name = profile?.guardian_name ?? "Guardian-" + user.id.replace(/-/g, "").slice(0, 6).toUpperCase();
