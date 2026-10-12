@@ -18,20 +18,26 @@ export type Database = {
         Row: {
           best_wave: number
           guardian_id: string
+          last_run_at: string | null
           resonance_data: number
           updated_at: string
+          user_id: string | null
         }
         Insert: {
           best_wave?: number
           guardian_id: string
+          last_run_at?: string | null
           resonance_data?: number
           updated_at?: string
+          user_id?: string | null
         }
         Update: {
           best_wave?: number
           guardian_id?: string
+          last_run_at?: string | null
           resonance_data?: number
           updated_at?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -42,6 +48,7 @@ export type Database = {
           id: string
           score: number
           sector: string
+          user_id: string | null
           wave: number
         }
         Insert: {
@@ -50,6 +57,7 @@ export type Database = {
           id?: string
           score?: number
           sector?: string
+          user_id?: string | null
           wave?: number
         }
         Update: {
@@ -58,7 +66,26 @@ export type Database = {
           id?: string
           score?: number
           sector?: string
+          user_id?: string | null
           wave?: number
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          guardian_name: string
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          guardian_name: string
+          id: string
+        }
+        Update: {
+          created_at?: string
+          guardian_name?: string
+          id?: string
         }
         Relationships: []
       }
