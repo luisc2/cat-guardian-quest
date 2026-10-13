@@ -5,6 +5,7 @@ import { Maximize2, RotateCw, Shield, Trophy, Gamepad2, Cpu, LogOut } from "luci
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
+import { getGuest, saveGuestRun, hasGuestProgress, clearGuest } from "@/lib/guest";
 
 const GAME_URL = "/game/index.html";
 
@@ -36,13 +37,36 @@ const Index = () => {
 
   const userId = session?.user.id;
   useEffect(() => {
-    if (!userId) { setGuardian(""); setResonance(0); return; }
-    supabase.functions.invoke("game-api", { body: { action: "get_vault" } })
-      .then(({ data }) => { setResonance(data?.vault?.resonance_data ?? 0); setGuardian(data?.guardian ?? ""); });
+    if (!userId) {
+      const g = getGuest();
+      setGuardian(g.name); setResonance(g.resonance);
+    } else {
+      (async () => {
+        // Ao entrar pela primeira vez, leva o progresso do convidado para a conta (+150 ◈).
+        if (hasGuestProgress()) {
+          const g = getGuest();
+          const { data } = await supabase.functions.invoke("game-api", {
+            body: { action: "link_guest", resonance: g.resonance, best_wave: g.bestWave },
+          });
+          if (data && !data.error) {
+            clearGuest();
+            if (data.linked) toast.success("Conta vinculada! +150 ◈ e progresso de convidado salvos.");
+          }
+        }
+        const { data } = await supabase.functions.invoke("game-api", { body: { action: "get_vault" } });
+        setResonance(data?.vault?.resonance_data ?? 0); setGuardian(data?.guardian ?? "");
+      })();
+    }
     // O jogo WebGL envia o fim da partida com window.parent.postMessage({ type: "catkeeper_run", ... })
     const onMsg = async (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.data?.type !== "catkeeper_run") return;
       const { wave, score, sector } = e.data;
+      if (!userId) {
+        const { guest, earned } = saveGuestRun(Number(wave) || 0, Number(score) || 0);
+        setResonance(guest.resonance);
+        toast.success(`+${earned} ◈ salvos neste aparelho. Vincule uma conta para entrar no ranking (+150 ◈).`);
+        return;
+      }
       const { data, error } = await supabase.functions.invoke("game-api", {
         body: { action: "submit_run", wave, score, sector },
       });
@@ -70,7 +94,8 @@ const Index = () => {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
         <span className="font-display text-lg font-black text-primary text-glow">CATKEEPER</span>
         <span className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Shield className="h-4 w-4 text-primary" /> {session ? guardian : <Link to="/auth" className="text-primary">Entrar</Link>}
+          <Shield className="h-4 w-4 text-primary" /> {guardian}
+          {!session && <><span className="text-xs">(Convidado)</span> <Link to="/auth" className="text-primary">Vincular (+150 ◈)</Link></>}
         </span>
       </header>
 
@@ -123,7 +148,7 @@ const Index = () => {
         <div className="rounded border border-border bg-card p-5">
           <h2 className="mb-4 flex items-center gap-2 text-sm font-bold"><Cpu className="h-4 w-4 text-primary" /> GUARDIÃO</h2>
           <p className="text-sm text-muted-foreground">Identidade</p>
-          <p className="font-display text-xl text-primary">{session ? guardian : "Visitante"}</p>
+          <p className="font-display text-xl text-primary">{guardian}{!session && <span className="ml-2 text-xs text-muted-foreground">Convidado</span>}</p>
           <p className="mt-4 text-sm text-muted-foreground">Dados de Ressonância</p>
           <p className="font-display text-xl">{resonance.toLocaleString("pt-BR")} ◈</p>
           {session ? (
@@ -131,7 +156,7 @@ const Index = () => {
               <LogOut className="mr-2 h-4 w-4" /> Sair
             </Button>
           ) : (
-            <Button asChild className="mt-5 w-full"><Link to="/auth">Entrar / Criar conta (+150 ◈)</Link></Button>
+            <Button asChild className="mt-5 w-full"><Link to="/auth">Vincular conta e salvar progresso (+150 ◈)</Link></Button>
           )}
         </div>
 
