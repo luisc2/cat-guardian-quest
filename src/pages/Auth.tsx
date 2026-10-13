@@ -51,6 +51,7 @@ const Auth = () => {
         <button className="mt-4 w-full text-sm text-accent" onClick={() => setMode(mode === "in" ? "up" : "in")}>
           {mode === "in" ? "Não tem conta? Criar agora" : "Já tem conta? Entrar"}
         </button>
+        <Button variant="ghost" className="mt-2 w-full" onClick={() => nav("/")}>Jogar como Convidado</Button>
       </div>
     </main>
   );

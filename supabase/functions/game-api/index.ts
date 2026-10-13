@@ -12,7 +12,16 @@ const Body = z.discriminatedUnion("action", [
     sector: z.enum(SECTORS).catch("Laboratório"),
   }),
   z.object({ action: z.literal("get_vault") }),
+  z.object({
+    action: z.literal("link_guest"),
+    resonance: z.number().int().min(0).max(1_000_000),
+    best_wave: z.number().int().min(0).max(500),
+  }),
 ]);
+
+// Bônus por vincular a conta e teto do progresso local importado (não verificável no servidor).
+const LINK_BONUS = 150;
+const MAX_GUEST_IMPORT = 2000;
 
 // Regras anti-fraude: pontuação máxima plausível por onda e intervalo mínimo entre partidas.
 const MAX_SCORE_PER_WAVE = 2500;
@@ -47,6 +56,22 @@ Deno.serve(async (req) => {
     const cur = vault ?? { guardian_id: name, user_id: user.id, resonance_data: 0, best_wave: 0, last_run_at: null };
 
     if (b.action === "get_vault") return json({ vault: cur, guardian: name });
+
+    if (b.action === "link_guest") {
+      // Só uma vez: contas que já têm cofre não recebem o bônus de novo.
+      if (vault) return json({ vault: cur, guardian: name, linked: false });
+      const linked = {
+        guardian_id: name,
+        user_id: user.id,
+        resonance_data: LINK_BONUS + Math.min(b.resonance, MAX_GUEST_IMPORT),
+        best_wave: b.best_wave,
+        last_run_at: null,
+        updated_at: new Date().toISOString(),
+      };
+      const { error } = await db.from("guardian_vault").insert(linked);
+      if (error) throw error;
+      return json({ vault: linked, guardian: name, linked: true });
+    }
 
     const now = Date.now();
     const last = cur.last_run_at ? new Date(cur.last_run_at).getTime() : 0;
