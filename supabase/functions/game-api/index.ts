@@ -4,12 +4,25 @@ import { z } from "npm:zod@3";
 
 const SECTORS = ["Laboratório", "Reator de Fusão", "Data Cathedral", "Orbital Graveyard"] as const;
 
+// O jogo pode mandar "SETOR 01 // LABORATÓRIO ABANDONADO", "Laboratório Abandonado" etc.
+const normalizeSector = (raw: unknown): (typeof SECTORS)[number] => {
+  const s = String(raw ?? "").toLowerCase();
+  if (/reator|fus|reactor|\b0?2\b/.test(s)) return "Reator de Fusão";
+  if (/catedral|cathedral|\b0?3\b/.test(s)) return "Data Cathedral";
+  if (/orbital|graveyard|cemit|\b0?4\b/.test(s)) return "Orbital Graveyard";
+  return "Laboratório";
+};
+
+// Aceita números vindos como texto/decimal do WebGL e arredonda.
+const intIn = (min: number, max: number) =>
+  z.coerce.number().finite().transform((n) => Math.round(n)).pipe(z.number().int().min(min).max(max));
+
 const Body = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("submit_run"),
-    wave: z.number().int().min(1).max(500),
-    score: z.number().int().min(0),
-    sector: z.enum(SECTORS).catch("Laboratório"),
+    wave: z.coerce.number().finite().transform((n) => Math.max(1, Math.round(n))).pipe(z.number().max(500)),
+    score: intIn(0, 10_000_000),
+    sector: z.unknown().transform(normalizeSector),
   }),
   z.object({ action: z.literal("get_vault") }),
   z.object({
