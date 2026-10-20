@@ -60,9 +60,11 @@ const Index = () => {
     // O jogo WebGL envia o fim da partida com window.parent.postMessage({ type: "catkeeper_run", ... })
     const onMsg = async (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.data?.type !== "catkeeper_run") return;
-      const { wave, score, sector } = e.data;
+      const wave = Math.max(1, Math.round(Number(e.data.wave) || 1));
+      const score = Math.max(0, Math.round(Number(e.data.score) || 0));
+      const sector = String(e.data.sector ?? "");
       if (!userId) {
-        const { guest, earned } = saveGuestRun(Number(wave) || 0, Number(score) || 0);
+        const { guest, earned } = saveGuestRun(wave, score);
         setResonance(guest.resonance);
         toast.success(`+${earned} ◈ salvos neste aparelho. Vincule uma conta para entrar no ranking (+150 ◈).`);
         return;
@@ -70,7 +72,13 @@ const Index = () => {
       const { data, error } = await supabase.functions.invoke("game-api", {
         body: { action: "submit_run", wave, score, sector },
       });
-      if (error || data?.error) { toast.error("Partida não registrada."); return; }
+      if (error || data?.error) {
+        let reason = data?.error as string | undefined;
+        const ctx = (error as { context?: Response } | null)?.context;
+        if (!reason && ctx?.json) reason = (await ctx.json().catch(() => null))?.error;
+        toast.error(`Partida não registrada${reason ? `: ${reason}` : "."}`);
+        return;
+      }
       setResonance(data.vault.resonance_data);
       toast.success(`+${data.earned} ◈ Dados de Ressonância`);
       loadBoard();
